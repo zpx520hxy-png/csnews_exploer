@@ -1,0 +1,24 @@
+{
+  "name": "cs-data-flow",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Counter-Strike data flow tools with HLTV as the primary source.",
+  "scripts": {
+    "source": "node scripts/fetch-hltv.mjs --show-source",
+    "fetch:hltv": "node scripts/fetch-hltv.mjs",
+    "rss": "powershell -ExecutionPolicy Bypass -File scripts/fetch_hltv_rss.ps1",
+    "cookie": "powershell -ExecutionPolicy Bypass -File scripts/configure_hltv_cookie.ps1",
+    "mcp:hltv": "node scripts/hltv-local-mcp.mjs",
+    "mcp:check": "node scripts/check-hltv-mcp.mjs",
+    "mcp:apify": "node scripts/run-apify-mcp.mjs",
+    "mcp:check:apify": "node scripts/check-apify-mcp.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "fast-xml-parser": "^5.7.3",
+    "got-scraping": "^3.2.15",
+    "hltv": "^3.5.0",
+    "zod": "^4.4.3"
+  }
+}

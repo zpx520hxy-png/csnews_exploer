@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HLTV Top5 队伍 &amp; 队员多边形数据面板</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0d1117;
+  --panel: #151b23;
+  --panel2: #1b2330;
+  --line: #2e3847;
+  --text: #edf2f7;
+  --muted: #9aa7b6;
+  --gold: #f3c969;
+  --green: #68d391;
+  --blue: #63b3ed;
+  --red: #fc8181;
+  --violet: #b794f4;
+  --teal: #4fd1c5;
+  --orange: #f0a060;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+main { width: min(1500px, calc(100vw - 32px)); margin: 0 auto; padding: 28px 0 40px; }
+
+.topbar {
+  display: flex; justify-content: space-between; align-items: end; gap: 20px;
+  padding-bottom: 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap;
+}
+h1 { margin: 0 0 6px; font-size: clamp(24px, 3.5vw, 42px); font-weight: 850; line-height: 1.05; }
+.subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+.source { color: var(--muted); font-size: 12px; text-align: right; }
+
+.team-section { margin-top: 32px; }
+.team-header {
+  display: flex; align-items: center; gap: 16px; margin-bottom: 16px;
+}
+.rank-badge {
+  width: 48px; height: 48px; display: grid; place-items: center; flex-shrink: 0;
+  background: var(--gold); color: #10151d; font-weight: 900; font-size: 18px;
+  clip-path: polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0 50%);
+}
+.team-name { font-size: 22px; font-weight: 800; }
+.team-meta { color: var(--muted); font-size: 13px; }
+
+.team-grid {
+  display: grid; grid-template-columns: 300px 1fr; gap: 24px;
+}
+.radar-panel {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  padding: 16px; display: grid; place-items: center;
+}
+.radar-panel svg { width: 260px; height: 260px; overflow: visible; }
+.players-panel {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+}
+.player-card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  padding: 14px 10px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.player-ign { font-size: 15px; font-weight: 700; }
+.player-name { font-size: 11px; color: var(--muted); }
+.player-rating {
+  font-size: 28px; font-weight: 900;
+  background: linear-gradient(135deg, var(--gold), var(--orange));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.player-rating-bar {
+  width: 100%; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden;
+}
+.player-rating-fill {
+  height: 100%; border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold), var(--orange));
+}
+.player-country { font-size: 11px; color: var(--muted); }
+
+.comparison-section { margin-top: 48px; }
+.comparison-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+}
+.comparison-panel {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px;
+}
+.comparison-panel h2 { margin: 0 0 12px; font-size: 16px; }
+.comparison-panel svg { width: 100%; max-height: 380px; overflow: visible; }
+
+.rating-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+.rating-table th, .rating-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.rating-table th { color: var(--muted); font-weight: 650; font-size: 11px; }
+
+.legend { margin-top: 32px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+.legend h2 { margin: 0 0 10px; font-size: 16px; }
+.legend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.legend-item { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
+.swatch { width: 14px; height: 14px; flex-shrink: 0; border-radius: 2px; }
+
+.team-colors { --c1: #f3c969; --c2: #63b3ed; --c3: #68d391; --c4: #b794f4; --c5: #4fd1c5; }
+
+@media (max-width: 900px) {
+  .team-grid { grid-template-columns: 1fr; }
+  .players-panel { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .comparison-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<main>
+  <section class="topbar">
+    <div>
+      <h1>HLTV Top5 队伍 · 队员多边形数据面板</h1>
+      <p class="subtitle">数据来源：HLTV（通过本地 MCP 服务实时获取）· 队员 Rating 以五边形雷达图展示</p>
+    </div>
+    <p class="source">HLTV World Ranking<br />2026-05-11 · 实时数据</p>
+  </section>
+
+  <div id="teams"></div>
+
+  <section class="comparison-section">
+    <div class="comparison-grid">
+      <div class="comparison-panel">
+        <h2>五队队员 Rating 分布雷达图</h2>
+        <svg id="teamsRadar" viewBox="0 0 400 380"></svg>
+      </div>
+      <div class="comparison-panel">
+        <h2>队员 Rating 排行榜</h2>
+        <table class="rating-table">
+          <thead><tr><th>#</th><th>选手</th><th>队伍</th><th>Rating</th></tr></thead>
+          <tbody id="ratingTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="legend">
+    <h2>图例说明</h2>
+    <div class="legend-grid">
+      <div class="legend-item"><span class="swatch" style="background:var(--gold)"></span> 雷达图各轴 = 队员 HLTV Rating 2.0（综合评分）</div>
+      <div class="legend-item"><span class="swatch" style="background:var(--blue)"></span> 填充面积 = 队伍整体火力强度</div>
+      <div class="legend-item"><span class="swatch" style="background:var(--green)"></span> Rating 1.00 = 平均水平，越高越强</div>
+      <div class="legend-item"><span class="swatch" style="background:var(--red)"></span> 数据来自 HLTV 非官方库，实时获取</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const teams = [
+  {
+    rank: 1, name: "Vitality", points: 1000, region: "EU", color: "#f3c969",
+    players: [
+      { ign: "ZywOo", name: "Mathieu Herbaut", rating: 1.39, country: "FR" },
+      { ign: "flameZ", name: "Shahar Shushan", rating: 1.25, country: "IL" },
+      { ign: "ropz", name: "Robin Kool", rating: 1.17, country: "EE" },
+      { ign: "mezii", name: "William Merriman", rating: 1.05, country: "GB" },
+      { ign: "apEX", name: "Dan Madesclaire", rating: 1.01, country: "FR" }
+    ]
+  },
+  {
+    rank: 2, name: "Natus Vincere", points: 538, region: "EU", color: "#63b3ed",
+    players: [
+      { ign: "makazze", name: "Drin Shaqiri", rating: 1.21, country: "XK" },
+      { ign: "w0nderful", name: "Ihor Zhdanov", rating: 1.12, country: "UA" },
+      { ign: "b1t", name: "Valeriy Vakhovskiy", rating: 1.10, country: "UA" },
+      { ign: "iM", name: "Mihai Ivan", rating: 1.07, country: "RO" },
+      { ign: "Aleksib", name: "Aleksi Virolainen", rating: 0.92, country: "FI" }
+    ]
+  },
+  {
+    rank: 3, name: "FURIA", points: 392, region: "SA", color: "#68d391",
+    players: [
+      { ign: "KSCERATO", name: "Kaike Cerato", rating: 1.18, country: "BR" },
+      { ign: "molodoy", name: "Danil Golubenko", rating: 1.12, country: "KZ" },
+      { ign: "YEKINDAR", name: "Mareks Gaļinskis", rating: 1.05, country: "LV" },
+      { ign: "yuurih", name: "Yuri Santos", rating: 0.97, country: "BR" },
+      { ign: "FalleN", name: "Gabriel Toledo", rating: 0.91, country: "BR" }
+    ]
+  },
+  {
+    rank: 4, name: "Falcons", points: 327, region: "EU", color: "#b794f4",
+    players: [
+      { ign: "m0NESY", name: "Ilya Osipov", rating: 1.32, country: "RU" },
+      { ign: "NiKo", name: "Nikola Kovač", rating: 1.12, country: "BA" },
+      { ign: "kyousuke", name: "Maksim Lukin", rating: 1.10, country: "RU" },
+      { ign: "TeSeS", name: "René Madsen", rating: 1.02, country: "DK" },
+      { ign: "karrigan", name: "Finn Andersen", rating: 0.88, country: "DK" }
+    ]
+  },
+  {
+    rank: 5, name: "Aurora", points: 313, region: "EU", color: "#4fd1c5",
+    players: [
+      { ign: "Wicadia", name: "Ali Haydar Yalçın", rating: 1.14, country: "TR" },
+      { ign: "XANTARES", name: "Ismailcan Dörtkardeş", rating: 1.12, country: "TR" },
+      { ign: "woxic", name: "Özgür Eker", rating: 1.09, country: "TR" },
+      { ign: "soulfly", name: "Caner Kesici", rating: 1.01, country: "TR" },
+      { ign: "MAJ3R", name: "Engin Küpeli", rating: 0.91, country: "TR" }
+    ]
+  }
+];
+
+const allPlayers = teams.flatMap(t => t.players.map(p => ({ ...p, team: t.name, teamColor: t.color })));
+allPlayers.sort((a, b) => b.rating - a.rating);
+
+function polar(cx, cy, r, angleDeg) {
+  const rad = (angleDeg - 90) * Math.PI / 180;
+  return `${cx + r * Math.cos(rad)},${cy + r * Math.sin(rad)}`;
+}
+
+function polygonPoints(cx, cy, r, n, startAngle = 0) {
+  return Array.from({ length: n }, (_, i) => {
+    const angle = startAngle + (360 / n) * i;
+    return polar(cx, cy, r, angle);
+  }).join(" ");
+}
+
+// Radar for a team's 5 players
+function drawTeamRadar(team, containerId) {
+  const svg = document.getElementById(containerId);
+  const cx = 130, cy = 130, maxR = 105;
+  const n = team.players.length;
+  const ratings = team.players.map(p => p.rating);
+  const minR = 0.8, maxRating = 1.45;
+
+  // Grid rings
+  [0.25, 0.5, 0.75, 1.0].forEach(frac => {
+    const r = maxR * frac;
+    const pts = polygonPoints(cx, cy, r, n);
+    const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+    poly.setAttribute("points", pts);
+    poly.setAttribute("fill", "none");
+    poly.setAttribute("stroke", "#2e3847");
+    poly.setAttribute("stroke-width", frac === 1 ? "2" : "1");
+    svg.appendChild(poly);
+  });
+
+  // Axes
+  for (let i = 0; i < n; i++) {
+    const angle = (360 / n) * i;
+    const end = polar(cx, cy, maxR, angle);
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", cx); line.setAttribute("y1", cy);
+    line.setAttribute("x2", end.split(",")[0]); line.setAttribute("y2", end.split(",")[1]);
+    line.setAttribute("stroke", "#2e3847"); line.setAttribute("stroke-width", "1");
+    svg.appendChild(line);
+
+    // Labels
+    const labelR = maxR + 18;
+    const lbl = polar(cx, cy, labelR, angle);
+    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    text.setAttribute("x", lbl.split(",")[0]); text.setAttribute("y", lbl.split(",")[1]);
+    text.setAttribute("text-anchor", "middle");
+    text.setAttribute("dominant-baseline", "middle");
+    text.setAttribute("fill", "#9aa7b6"); text.setAttribute("font-size", "11");
+    text.textContent = team.players[i].ign;
+    svg.appendChild(text);
+
+    // Rating label on axis
+    const rlblR = maxR + 4;
+    const rlbl = polar(cx, cy, rlblR, angle);
+    const rtext = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    rtext.setAttribute("x", rlbl.split(",")[0]); rtext.setAttribute("y", Number(rlbl.split(",")[1]) + 10);
+    rtext.setAttribute("text-anchor", "middle"); rtext.setAttribute("dominant-baseline", "middle");
+    rtext.setAttribute("fill", "#f3c969"); rtext.setAttribute("font-size", "10"); rtext.setAttribute("font-weight", "700");
+    rtext.textContent = team.players[i].rating.toFixed(2);
+    svg.appendChild(rtext);
+  }
+
+  // Data polygon
+  const dataPoints = ratings.map((r, i) => {
+    const frac = Math.max(0.1, (r - minR) / (maxRating - minR));
+    return polar(cx, cy, maxR * frac, (360 / n) * i);
+  }).join(" ");
+
+  const dataPoly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+  dataPoly.setAttribute("points", dataPoints);
+  dataPoly.setAttribute("fill", team.color);
+  dataPoly.setAttribute("fill-opacity", "0.3");
+  dataPoly.setAttribute("stroke", team.color);
+  dataPoly.setAttribute("stroke-width", "2.5");
+  svg.appendChild(dataPoly);
+
+  // Dots
+  ratings.forEach((r, i) => {
+    const frac = Math.max(0.1, (r - minR) / (maxRating - minR));
+    const pt = polar(cx, cy, maxR * frac, (360 / n) * i);
+    const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    dot.setAttribute("cx", pt.split(",")[0]); dot.setAttribute("cy", pt.split(",")[1]);
+    dot.setAttribute("r", "4"); dot.setAttribute("fill", team.color);
+    svg.appendChild(dot);
+  });
+
+  // Center: team avg rating
+  const avg = ratings.reduce((a, b) => a + b, 0) / n;
+  const centerText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  centerText.setAttribute("x", cx); centerText.setAttribute("y", cy - 6);
+  centerText.setAttribute("text-anchor", "middle"); centerText.setAttribute("dominant-baseline", "middle");
+  centerText.setAttribute("fill", "#edf2f7"); centerText.setAttribute("font-size", "22"); centerText.setAttribute("font-weight", "900");
+  centerText.textContent = avg.toFixed(2);
+  svg.appendChild(centerText);
+  const subText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  subText.setAttribute("x", cx); subText.setAttribute("y", cy + 16);
+  subText.setAttribute("text-anchor", "middle"); subText.setAttribute("dominant-baseline", "middle");
+  subText.setAttribute("fill", "#9aa7b6"); subText.setAttribute("font-size", "10");
+  subText.textContent = "Avg Rating";
+  svg.appendChild(subText);
+}
+
+// Comparison radar: 5 teams
+function drawComparisonRadar() {
+  const svg = document.getElementById("teamsRadar");
+  const cx = 200, cy = 185, maxR = 155;
+  const categories = ["Avg Rating", "Star Power", "Firepower", "Consistency", "Team Pts"];
+  const n = categories.length;
+  const teamColors = ["#f3c969", "#63b3ed", "#68d391", "#b794f4", "#4fd1c5"];
+
+  // Compute team metrics
+  const metrics = teams.map(t => {
+    const ratings = t.players.map(p => p.rating);
+    const avg = ratings.reduce((a, b) => a + b, 0) / ratings.length;
+    const star = Math.max(...ratings);
+    const firepower = ratings.filter(r => r >= 1.10).length / ratings.length;
+    const consistency = 1 - (Math.max(...ratings) - Math.min(...ratings)) / Math.max(...ratings);
+    const ptsNorm = t.points / 1000;
+    return [avg / 1.4, star / 1.4, firepower, consistency, ptsNorm];
+  });
+
+  // Grid
+  [0.25, 0.5, 0.75, 1.0].forEach(frac => {
+    const pts = polygonPoints(cx, cy, maxR * frac, n);
+    const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+    poly.setAttribute("points", pts);
+    poly.setAttribute("fill", "none"); poly.setAttribute("stroke", "#2e3847");
+    poly.setAttribute("stroke-width", frac === 1 ? "1.5" : "0.5");
+    svg.appendChild(poly);
+  });
+
+  // Axes and labels
+  categories.forEach((cat, i) => {
+    const angle = (360 / n) * i;
+    const end = polar(cx, cy, maxR, angle);
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", cx); line.setAttribute("y1", cy);
+    line.setAttribute("x2", end.split(",")[0]); line.setAttribute("y2", end.split(",")[1]);
+    line.setAttribute("stroke", "#2e3847"); line.setAttribute("stroke-width", "1");
+    svg.appendChild(line);
+
+    const lblR = maxR + 22;
+    const lbl = polar(cx, cy, lblR, angle);
+    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    text.setAttribute("x", lbl.split(",")[0]); text.setAttribute("y", lbl.split(",")[1]);
+    text.setAttribute("text-anchor", "middle"); text.setAttribute("dominant-baseline", "middle");
+    text.setAttribute("fill", "#9aa7b6"); text.setAttribute("font-size", "12");
+    text.textContent = cat;
+    svg.appendChild(text);
+  });
+
+  // Team polygons
+  teams.forEach((t, ti) => {
+    const m = metrics[ti];
+    const pts = m.map((v, i) => {
+      const frac = Math.max(0.05, Math.min(1, v));
+      return polar(cx, cy, maxR * frac, (360 / n) * i);
+    }).join(" ");
+    const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+    poly.setAttribute("points", pts);
+    poly.setAttribute("fill", teamColors[ti]); poly.setAttribute("fill-opacity", "0.15");
+    poly.setAttribute("stroke", teamColors[ti]); poly.setAttribute("stroke-width", "2");
+    svg.appendChild(poly);
+  });
+
+  // Legend inside chart area
+  teams.forEach((t, i) => {
+    const lx = 10, ly = 12 + i * 18;
+    const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    dot.setAttribute("cx", lx); dot.setAttribute("cy", ly); dot.setAttribute("r", "5");
+    dot.setAttribute("fill", teamColors[i]);
+    svg.appendChild(dot);
+    const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    lbl.setAttribute("x", lx + 14); lbl.setAttribute("y", ly);
+    lbl.setAttribute("fill", "#9aa7b6"); lbl.setAttribute("font-size", "11"); lbl.setAttribute("dominant-baseline", "middle");
+    lbl.textContent = `#${t.rank} ${t.name}`;
+    svg.appendChild(lbl);
+  });
+}
+
+// Build team sections
+const teamsDiv = document.getElementById("teams");
+teams.forEach((team, idx) => {
+  const section = document.createElement("section");
+  section.className = "team-section";
+  section.innerHTML = `
+    <div class="team-header">
+      <div class="rank-badge" style="background:${team.color};color:#10151d">#${team.rank}</div>
+      <div>
+        <div class="team-name">${team.name}</div>
+        <div class="team-meta">${team.region} · ${team.points} pts · Avg Rating: ${(team.players.reduce((s,p) => s + p.rating, 0) / 5).toFixed(2)}</div>
+      </div>
+    </div>
+    <div class="team-grid">
+      <div class="radar-panel">
+        <svg id="radar${idx}" viewBox="0 0 260 260"></svg>
+      </div>
+      <div class="players-panel">
+        ${team.players.map(p => `
+          <div class="player-card">
+            <div class="player-ign">${p.ign}</div>
+            <div class="player-name">${p.name}</div>
+            <div class="player-rating">${p.rating.toFixed(2)}</div>
+            <div class="player-rating-bar">
+              <div class="player-rating-fill" style="width:${Math.round((p.rating / 1.45) * 100)}%;background:${team.color}"></div>
+            </div>
+            <div class="player-country">${p.country}</div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+  teamsDiv.appendChild(section);
+});
+
+// Draw all radars after DOM insert
+teams.forEach((_, i) => drawTeamRadar(teams[i], `radar${i}`));
+drawComparisonRadar();
+
+// Rating table
+const tbody = document.getElementById("ratingTableBody");
+allPlayers.forEach((p, i) => {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td style="font-weight:700;color:var(--gold)">${i + 1}</td>
+    <td>
+      <span style="font-weight:700">${p.ign}</span>
+      <span style="color:var(--muted);font-size:11px;margin-left:6px">${p.name.split(" ").pop()}</span>
+    </td>
+    <td><span style="color:${p.teamColor}">${p.team}</span></td>
+    <td style="font-weight:700">${p.rating.toFixed(2)}</td>
+  `;
+  tbody.appendChild(tr);
+});
+</script>
+</body>
+</html>

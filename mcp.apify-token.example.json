@@ -1,0 +1,11 @@
+{
+  "_note": "Reference only. The project default is .mcp.json + scripts/run-apify-mcp.mjs, which reads APIFY_TOKEN from .env.local or the environment.",
+  "mcpServers": {
+    "apify-hltv": {
+      "url": "https://mcp.apify.com/?tools=paco_nassa/hltv-org-live-and-upcoming-matches,paco_nassa/hltv-org-team-ranking&telemetry-enabled=false",
+      "headers": {
+        "Authorization": "Bearer <APIFY_TOKEN>"
+      }
+    }
+  }
+}

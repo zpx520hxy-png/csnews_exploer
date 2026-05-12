@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Valve VRS 前五队伍六边形数据面板</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0d1117;
+        --panel: #151b23;
+        --panel-2: #1b2330;
+        --line: #2e3847;
+        --text: #edf2f7;
+        --muted: #9aa7b6;
+        --gold: #f3c969;
+        --green: #68d391;
+        --blue: #63b3ed;
+        --red: #fc8181;
+        --violet: #b794f4;
+        --teal: #4fd1c5;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", "Microsoft YaHei", sans-serif;
+        letter-spacing: 0;
+      }
+
+      main {
+        width: min(1400px, calc(100vw - 32px));
+        margin: 0 auto;
+        padding: 28px 0 40px;
+      }
+
+      .topbar {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 20px;
+        align-items: end;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: clamp(28px, 4vw, 54px);
+        line-height: 1.02;
+        font-weight: 850;
+      }
+
+      .subtitle,
+      .source {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .source {
+        text-align: right;
+      }
+
+      .dashboard {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(180px, 1fr));
+        gap: 12px;
+        margin-top: 18px;
+      }
+
+      .team-card {
+        min-width: 0;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 14px;
+      }
+
+      .team-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: start;
+      }
+
+      .rank {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        flex: 0 0 auto;
+        color: #10151d;
+        background: var(--gold);
+        clip-path: polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0 50%);
+        font-weight: 900;
+        font-size: 16px;
+      }
+
+      .team-name {
+        margin: 0;
+        font-size: 19px;
+        line-height: 1.15;
+      }
+
+      .meta {
+        margin-top: 5px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .hex-wrap {
+        position: relative;
+        display: grid;
+        place-items: center;
+        height: 190px;
+        margin: 12px 0 8px;
+      }
+
+      .hex-wrap svg {
+        width: 172px;
+        height: 172px;
+        overflow: visible;
+      }
+
+      .score {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        gap: 2px;
+        width: 108px;
+        height: 108px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(13, 17, 23, 0.72);
+        clip-path: polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0 50%);
+      }
+
+      .points {
+        display: block;
+        font-size: 28px;
+        line-height: 1;
+        font-weight: 900;
+      }
+
+      .score small {
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .roster {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 6px;
+      }
+
+      .player {
+        display: grid;
+        place-items: center;
+        min-width: 0;
+        aspect-ratio: 1 / 1.05;
+        padding: 6px 4px;
+        background: var(--panel-2);
+        border: 1px solid var(--line);
+        clip-path: polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0 50%);
+        color: var(--text);
+        font-size: clamp(9px, 0.8vw, 12px);
+        line-height: 1.1;
+        text-align: center;
+        overflow-wrap: anywhere;
+      }
+
+      .summary {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 16px;
+        margin-top: 16px;
+      }
+
+      .table-panel,
+      .legend {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 16px;
+      }
+
+      h2 {
+        margin: 0 0 12px;
+        font-size: 18px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+
+      th,
+      td {
+        padding: 10px 8px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        color: var(--muted);
+        font-weight: 650;
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .legend-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+
+      .legend-item {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .swatch {
+        width: 16px;
+        height: 16px;
+        flex: 0 0 auto;
+        clip-path: polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0 50%);
+      }
+
+      @media (max-width: 1180px) {
+        .dashboard {
+          grid-template-columns: repeat(3, minmax(190px, 1fr));
+        }
+      }
+
+      @media (max-width: 760px) {
+        main {
+          width: min(100% - 20px, 680px);
+          padding-top: 18px;
+        }
+
+        .topbar,
+        .summary {
+          grid-template-columns: 1fr;
+        }
+
+        .source {
+          text-align: left;
+        }
+
+        .dashboard {
+          grid-template-columns: 1fr;
+        }
+
+        .hex-wrap {
+          height: 176px;
+        }
+
+        .legend-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="topbar">
+        <div>
+          <h1>Valve VRS 前五数据面板</h1>
+          <p class="subtitle">队伍用大六边形展示积分强度，队员用小六边形卡片排列。</p>
+        </div>
+        <p class="source">Valve global ranking on May 11th, 2026 · Beta<br />数据源：HLTV Valve ranking</p>
+      </section>
+
+      <section class="dashboard" id="dashboard" aria-label="Valve VRS top five teams"></section>
+
+      <section class="summary">
+        <div class="table-panel">
+          <h2>队伍与阵容</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>队伍</th>
+                <th>积分</th>
+                <th>赛区</th>
+                <th>队员</th>
+              </tr>
+            </thead>
+            <tbody id="teamRows"></tbody>
+          </table>
+        </div>
+        <div class="legend">
+          <h2>六边形读法</h2>
+          <div class="legend-grid">
+            <div class="legend-item"><span class="swatch" style="background: var(--gold)"></span>中心数字：Valve 积分</div>
+            <div class="legend-item"><span class="swatch" style="background: var(--blue)"></span>填充面积：相对榜首积分</div>
+            <div class="legend-item"><span class="swatch" style="background: var(--green)"></span>小六边形：现阵容队员</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const teams = [
+        {
+          rank: 1,
+          name: "Vitality",
+          points: 2096,
+          region: "EU",
+          color: "#f3c969",
+          roster: ["apEX", "ropz", "ZywOo", "flameZ", "mezii"]
+        },
+        {
+          rank: 2,
+          name: "Natus Vincere",
+          points: 1901,
+          region: "EU",
+          color: "#63b3ed",
+          roster: ["Aleksib", "iM", "b1t", "w0nderful", "makazze"]
+        },
+        {
+          rank: 3,
+          name: "Spirit",
+          points: 1881,
+          region: "EU",
+          color: "#fc8181",
+          roster: ["sh1ro", "magixx", "tN1R", "zont1x", "donk"]
+        },
+        {
+          rank: 4,
+          name: "Falcons",
+          points: 1856,
+          region: "EU",
+          color: "#b794f4",
+          roster: ["NiKo", "TeSeS", "m0NESY", "kyxsan", "kyousuke"]
+        },
+        {
+          rank: 5,
+          name: "The MongolZ",
+          points: 1839,
+          region: "AS",
+          color: "#4fd1c5",
+          roster: ["bLitz", "Techno", "mzinho", "910", "cobrazera"]
+        }
+      ];
+
+      const topPoints = Math.max(...teams.map((team) => team.points));
+      const dashboard = document.querySelector("#dashboard");
+      const teamRows = document.querySelector("#teamRows");
+
+      function hexPoints(radius, center = 86) {
+        return Array.from({ length: 6 }, (_, index) => {
+          const angle = ((60 * index - 90) * Math.PI) / 180;
+          return `${center + radius * Math.cos(angle)},${center + radius * Math.sin(angle)}`;
+        }).join(" ");
+      }
+
+      for (const team of teams) {
+        const strength = team.points / topPoints;
+        const fillRadius = 72 * strength;
+        const card = document.createElement("article");
+        card.className = "team-card";
+        card.innerHTML = `
+          <div class="team-head">
+            <div>
+              <h2 class="team-name">${team.name}</h2>
+              <div class="meta">${team.region} · ${Math.round(strength * 100)}% of #1</div>
+            </div>
+            <div class="rank">#${team.rank}</div>
+          </div>
+          <div class="hex-wrap">
+            <svg viewBox="0 0 172 172" role="img" aria-label="${team.name} points hexagon">
+              <polygon points="${hexPoints(76)}" fill="none" stroke="#2e3847" stroke-width="2"></polygon>
+              <polygon points="${hexPoints(55)}" fill="none" stroke="#2e3847" stroke-width="1"></polygon>
+              <polygon points="${hexPoints(fillRadius)}" fill="${team.color}" opacity="0.34" stroke="${team.color}" stroke-width="3"></polygon>
+            </svg>
+            <div class="score"><span class="points">${team.points}</span><small>Valve points</small></div>
+          </div>
+          <div class="roster">
+            ${team.roster.map((player) => `<div class="player">${player}</div>`).join("")}
+          </div>
+        `;
+        dashboard.appendChild(card);
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>#${team.rank}</td>
+          <td>${team.name}</td>
+          <td>${team.points}</td>
+          <td>${team.region}</td>
+          <td>${team.roster.join(" / ")}</td>
+        `;
+        teamRows.appendChild(row);
+      }
+    </script>
+  </body>
+</html>

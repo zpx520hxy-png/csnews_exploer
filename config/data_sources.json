@@ -1,0 +1,54 @@
+{
+  "primary": "hltv",
+  "sources": {
+    "hltv": {
+      "name": "HLTV",
+      "base_url": "https://www.hltv.org",
+      "description": "Primary public website source for Counter-Strike news, matches, results, events, teams, players, rankings, and stats.",
+      "access_strategy": {
+        "preferred": "official_rss_for_news",
+        "fallback": "local_mcp_unofficial_hltv_library",
+        "notes": [
+          "Use https://www.hltv.org/rss/news for news whenever possible.",
+          "Use the local hltv-local MCP server for matches, results, rankings, teams, and players.",
+          "The hltv Node.js package is unofficial and may be affected by Cloudflare or markup changes.",
+          "Keep requests low-frequency and cache results where possible."
+        ]
+      },
+      "entrypoints": {
+        "home": "/",
+        "news": "/news",
+        "news_rss": "https://www.hltv.org/rss/news",
+        "matches": "/matches",
+        "results": "/results",
+        "events": "/events",
+        "players": "/players",
+        "teams": "/team",
+        "stats": "/stats",
+        "team_ranking": "/ranking/teams"
+      },
+      "rss": {
+        "news": "https://www.hltv.org/rss/news"
+      },
+      "mcp": {
+        "hltv_local": {
+          "config_file": ".mcp.json",
+          "server_name": "hltv-local",
+          "transport": "stdio",
+          "launcher": "scripts/hltv-local-mcp.mjs",
+          "tools": [
+            "hltv_news_rss",
+            "hltv_get_matches",
+            "hltv_get_results",
+            "hltv_get_team_ranking",
+            "hltv_get_match",
+            "hltv_get_team",
+            "hltv_get_player"
+          ],
+          "auth": "none",
+          "health_check": "npm.cmd run mcp:check"
+        }
+      }
+    }
+  }
+}

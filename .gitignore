@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.cache/
+data/
+.env.local
+mcp.apify-token.json
+*.log

@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "hltv-local": {
+      "command": "node",
+      "args": [
+        "scripts/hltv-local-mcp.mjs"
+      ],
+      "env": {
+        "HLTV_CACHE_MS": "60000",
+        "HLTV_RSS_CACHE_MS": "300000",
+        "HLTV_TIMEOUT_MS": "20000"
+      }
+    }
+  }
+}

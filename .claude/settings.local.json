@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__hltv-local__hltv_get_team_ranking",
+      "mcp__hltv-local__hltv_get_team",
+      "mcp__hltv-local__hltv_get_player"
+    ]
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "hltv-local"
+  ]
+}
